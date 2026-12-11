@@ -3,7 +3,7 @@
 **Forensic evidence management API with a tamper-evident chain of custody, and QR labels a court can check from a phone.**
 NestJS · TypeScript · PostgreSQL · Prisma · JWT · Docker · Jest · Vercel
 
-**Live demo:** https://evidence-chain.vercel.app · [Dashboard](https://evidence-chain.vercel.app/app/) · [API docs](https://evidence-chain.vercel.app/docs)
+**Live demo:** https://evidence-chain-seven.vercel.app · [Dashboard](https://evidence-chain-seven.vercel.app/app/) · [API docs](https://evidence-chain-seven.vercel.app/docs)
 
 Every time a piece of evidence is collected, handed over, sent to the lab, examined or has a file attached, the change is recorded in a **custody log that cannot be edited without detection**. Each entry is hashed with SHA-256 together with the hash of the entry before it, so changing any past entry breaks the chain, and the API reports exactly where.
 
