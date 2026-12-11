@@ -31,6 +31,13 @@ import { UsersModule } from './users/users.module';
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),
       exclude: ['/api/{*path}', '/docs/{*path}'],
+      serveStaticOptions: {
+        // Kit files, photos and icons change only with a deploy: let browsers keep them for an
+        // hour and a CDN (Vercel's is cleared on every deploy) for a day. Pages stay revalidated.
+        setHeaders: (res, path) => {
+          if (/[\\/]assets[\\/]/.test(path)) res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+        },
+      },
     }),
     PrismaModule,
     AuthModule,

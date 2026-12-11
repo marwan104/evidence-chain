@@ -1,0 +1,4 @@
+{
+  "//": "The browser scripts in this folder are ES modules. This stops Vercel's Node builder from converting them to CommonJS when it bundles public/ into the function.",
+  "type": "module"
+}
