@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · Evidence Chain</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#eef0f3" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Sign in -->
+  <section id="login-view" class="login" hidden>
+    <div class="login-side">
+      <a class="brand" href="/"><span class="ring" aria-hidden="true"></span>Evidence Chain</a>
+      <div class="login-main">
+        <h1>Sign in to the demo</h1>
+        <p class="lead">Choose a role. Everything you do is written to the custody chain, and the chain can be checked from any phone.</p>
+        <div class="roles" role="group" aria-label="Demo accounts">
+          <button type="button" class="role-card" data-email="officer@evidence.local" data-password="Officer@1234">
+            <b>Field officer</b><span>Records evidence at the scene and hands it over</span>
+          </button>
+          <button type="button" class="role-card" data-email="examiner@evidence.local" data-password="Examiner@1234">
+            <b>Examiner</b><span>Takes items into the lab and signs off results</span>
+          </button>
+          <button type="button" class="role-card" data-email="admin@evidence.local" data-password="Admin@1234">
+            <b>Admin</b><span>Sees every case and manages users</span>
+          </button>
+        </div>
+        <form id="login-form" class="form">
+          <label>Email <input name="email" type="email" required autocomplete="username" /></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        </form>
+      </div>
+      <p class="login-foot">A shared demo with invented cases: other visitors see your changes. <a href="/">About the project</a></p>
+    </div>
+    <figure class="login-photo">
+      <img src="/assets/img/photo-f92341248-960.webp" alt="A forensic officer in a white suit bagging a sample at a scene" />
+      <figcaption>
+        <span class="mono">EVD-2026-000001 · Collected · 9caa0dc7e2…bead35</span>
+        <a href="/credits.html">Photograph via Wikimedia Commons</a>
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- App -->
+  <div id="app-view" class="shell" hidden>
+    <aside class="sidebar">
+      <a class="brand brand-inv" href="/"><span class="ring" aria-hidden="true"></span>Evidence Chain</a>
+      <nav aria-label="Main">
+        <a href="#/" data-nav="overview"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4.5v5h-4.5zM9 2.5h4.5v3h-4.5zM9 7.5h4.5v6h-4.5zM2.5 9.5h4.5v4h-4.5z"/></svg>Overview</a>
+        <a href="#/cases" data-nav="cases"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h12v9H2zM5.5 4.5v-2h5v2M2 8h12"/></svg>Cases</a>
+        <a href="#/custody" data-nav="custody"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/></svg>In my custody</a>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="/docs" target="_blank" rel="noopener">API docs</a>
+        <a href="https://github.com/marwan104/evidence-chain" target="_blank" rel="noopener">Source code</a>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <p class="crumbs" id="crumbs"></p>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <div class="user">
+          <span class="avatar" id="user-avatar" aria-hidden="true"></span>
+          <div class="user-info">
+            <strong id="user-name"></strong>
+            <span id="user-role"></span>
+          </div>
+          <button id="logout" class="btn btn-sm" type="button">Sign out</button>
+        </div>
+      </header>
+      <main id="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title"></h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>
+        </button>
+      </div>
+      <form id="modal-form" class="form"></form>
+    </div>
+  </div>
+
+  <!-- What window.print() prints: only the label -->
+  <div id="print-area" aria-hidden="true"></div>
+
+  <div id="toasts" aria-live="polite"></div>
+</body>
+</html>

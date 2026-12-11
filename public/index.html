@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sky" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evidence Chain: evidence tracking for crime labs</title>
+<meta name="description" content="Open-source evidence tracking with a hash-chained custody record and QR labels a prosecutor can check from a phone. Built with NestJS and PostgreSQL.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Evidence Chain: evidence tracking for crime labs">
+<meta property="og:description" content="Every handover hashed into one chain, and a QR label that lets a court check it.">
+<meta property="og:image" content="/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#eef0f3">
+<!-- <link rel="canonical" href="https://[the project's domain]/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --font-display: "Familjen Grotesk", system-ui, sans-serif;
+  --font-text: "Familjen Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
+<!-- page CSS: only inside visuals (the collage pieces, the app frame, the chain card, the stack icons) -->
+<style>
+  /* hero collage pieces: printed label, custody event, file and verify cards */
+  .ec-piece { background: #fff; color: var(--p-ink); border-radius: 12px; box-shadow: 0 1px 2px rgb(11 12 14 / .08), 0 12px 32px -12px rgb(11 12 14 / .28); padding: 14px 16px; font-size: 13px; line-height: 18px; }
+  .ec-piece .ec-k { display: block; color: var(--p-muted); }
+  .ec-piece .ec-v { display: block; font-weight: 500; font-size: 15px; line-height: 20px; }
+  .ec-mono { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0; }
+  .ec-label { display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: start; border: 1px dashed rgb(11 12 14 / .25); }
+  .ec-label svg { width: 92px; height: 92px; display: block; grid-row: 1 / 4; grid-column: 2; }
+  .ec-label .ec-code { font-family: var(--font-mono); font-size: 15px; font-weight: 500; }
+  .ec-event { display: grid; gap: 6px; }
+  .ec-event .ec-row { display: flex; justify-content: space-between; gap: 12px; }
+  .ec-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--p-accent); margin-right: 6px; vertical-align: 1px; }
+  .ec-ok { color: #12703a; font-weight: 500; }
+  .ec-bad { color: #b3261e; font-weight: 500; }
+  .ec-verify { display: grid; gap: 8px; }
+  .ec-verify .ec-big { font-size: 18px; line-height: 24px; font-weight: 500; }
+  .ec-bar { height: 6px; border-radius: 3px; background: #e6e8ec; overflow: hidden; }
+  .ec-bar > i { display: block; height: 100%; width: 100%; background: #12703a; }
+  .ec-bar.is-bad > i { width: 38%; background: #b3261e; }
+
+  /* app frame (sections-library.md, app-frame) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+
+  /* the open item: a custody record (the product's own screen, drawn in the kit's UI tokens) */
+  .ec-rec { font-size: 13px; line-height: 18px; color: var(--u-ink); }
+  .ec-rec__bar { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--u-line); background: var(--u-fill); }
+  .ec-rec__bar b { font-weight: 500; }
+  .ec-rec__bar .ec-mono { color: var(--u-muted); }
+  .ec-rec__chip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 6px; font-weight: 500; color: #12703a; background: #e7f4ec; }
+  .ec-rec__head { padding: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border-bottom: 1px solid var(--u-line); }
+  .ec-rec__head span { display: block; color: var(--u-muted); }
+  .ec-rec__head b { display: block; font-weight: 500; }
+  .ec-rec__list { list-style: none; margin: 0; padding: 4px 0; }
+  .ec-rec__ev { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 16px; }
+  .ec-rec__ev + .ec-rec__ev { box-shadow: inset 0 1px 0 var(--u-line); }
+  .ec-rec__n { grid-row: 1 / 3; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 500; color: #12703a; box-shadow: inset 0 0 0 1.5px #12703a; }
+  .ec-rec__ev b { font-weight: 500; }
+  .ec-rec__t { color: var(--u-muted); text-align: right; }
+  .ec-rec__h { grid-column: 2 / 4; color: var(--u-muted); font-family: var(--font-mono); font-size: 12px; }
+
+  /* the tampered chain on the dark band (the one framed visual, over the effect ground) */
+  .ec-chain { width: min(100%, 440px); background: #fff; color: var(--p-ink); border-radius: 16px; box-shadow: 0 20px 48px -16px rgb(0 0 0 / .45); overflow: hidden; font-size: 13px; line-height: 18px; }
+  .ec-chain__head { padding: 18px 20px; background: #fdecea; color: #7a1712; display: grid; gap: 4px; }
+  .ec-chain__head b { font-size: 18px; line-height: 24px; font-weight: 500; }
+  .ec-chain__list { list-style: none; margin: 0; padding: 6px 0; }
+  .ec-chain__list li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 20px; align-items: center; }
+  .ec-chain__list li + li { box-shadow: inset 0 1px 0 #eceef1; }
+  .ec-chain__list .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 500; color: #12703a; box-shadow: inset 0 0 0 1.5px #12703a; }
+  .ec-chain__list .is-bad .n { color: #b3261e; box-shadow: inset 0 0 0 1.5px #b3261e; background: #fdecea; }
+  .ec-chain__list .t { color: var(--p-muted); }
+  .ec-chain__list .is-bad b { color: #b3261e; }
+
+  /* 1024 to 1279: system.css grows every section's inner column to the section's height (flex: 1 0 auto),
+     which stretched the held grid to both screens so it never stuck; the held grid keeps its one screen */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    html body main [data-moment="pinned-chapters"][data-moment].is-live > .mo-pc__grid { flex: none; }
+  }
+
+  /* a split row fills what the section leaves and grows past it when its words need more (never shrinks
+     under its content, which would lay the words over the next section) */
+  main > section > .wrap > .grid.fill { flex: 1 0 auto; }
+
+  /* stacked on a tablet or a phone, the two framed visuals keep room for the whole terminal and chain card;
+     on a phone the prompt drops the parent folder (~/evidence-chain), as the fragment does under 300px */
+  @media (max-width: 1023px) {
+    #inside .frame--fill { min-height: 420px; }
+    #tamper .frame--fill { min-height: 480px; }
+    #faq .frame--fill { min-height: 300px; }
+  }
+  @media (max-width: 639px) { #inside .ui-term__up { display: none; } }
+
+  /* the stack icons beside the rows */
+  .ec-icons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s-7); }
+  .ec-icons { align-items: center; margin-top: 0; }
+  .ec-icons-link { margin-top: var(--s-5); }
+  @media (max-width: 639px) { .ec-rec__bar > .ec-mono { display: none; } .ec-rec__head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ec-rec__head > div:last-child { display: none; } }
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+</head>
+<body>
+<!-- type: software
+     deal: hero triptych, nav nav-centre, close close-type, footer footer-dark, rhythm dark-band, buttons tonal,
+     mark ring, palette cool-grey-cobalt (a cool lab-grey ground and the cobalt of an evidence label's ink),
+     type familjen, effect gradient-mesh (the #tamper frame), grounds: the lit sky ground on UI
+     moments: pinned-chapters in #workflow (the item's path, scene to lab to court, one step at a time).
+     Seven sections, so one moment (moments.md: two only from eight sections); liquid-hover was dealt and not used.
+     voice: technical-dry. Every photograph is a Wikimedia Commons stand-in (credits in the footer line). -->
+
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Evidence Chain</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#product">Product</a></div>
+      <div class="nav__item"><a class="nav__link" href="#workflow">Workflow</a></div>
+      <div class="nav__item"><a class="nav__link" href="#inside">Stack</a></div>
+      <div class="nav__item"><a class="nav__link" href="#tamper">Security</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="https://github.com/marwan104/evidence-chain">GitHub</a>
+      <a class="btn btn--primary" href="/app/">Try the demo</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="span-3">
+        <h1 id="hero-h">Evidence tracking for crime labs</h1>
+        <p class="hero__lead">Every handover goes into one SHA-256 chain, and a QR label lets a court check it from a phone.</p>
+      </div>
+      <div class="ly-collage span-6 start-4" role="img" aria-label="An evidence team at work, a printed evidence label with its QR code, a custody event, a fingerprint lifted with powder, a file hash check, and a verification result">
+        <div class="ly-collage__set is-on">
+          <div class="ly-piece" style="left: 4%; top: 4%; width: 62%; height: 60%"><img src="assets/img/photo-f92341248-960.webp" alt="" style="object-position: 50% 40%" data-source="stand-in" data-subject="evidence team collecting samples"></div>
+          <div class="ly-piece ec-piece ec-label" style="left: 52%; top: 50%; width: 44%">
+            <span><span class="ec-k">Evidence</span><span class="ec-code">EVD-2026-000001</span></span>
+            <span><span class="ec-k">Type</span><span class="ec-v">Fingerprint</span></span>
+            <span><span class="ec-k">Case</span><span class="ec-mono">CASE-2026-000001</span></span>
+            <svg aria-hidden="true" data-qr="demo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h37v37H0z"/><path stroke="#0b0c0e" d="M0 0.5h7m1 0h4m1 0h1m2 0h1m2 0h4m2 0h1m4 0h7M0 1.5h1m5 0h1m1 0h1m2 0h1m4 0h2m1 0h1m2 0h1m2 0h1m2 0h1m1 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m2 0h1m4 0h4m2 0h2m2 0h3m1 0h1m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m2 0h1m2 0h4m7 0h2m1 0h1m3 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M11 7.5h4m2 0h4m1 0h2m1 0h1m1 0h1M0 8.5h1m2 0h7m1 0h2m6 0h1m1 0h1m3 0h3m1 0h1m2 0h1m1 0h3M2 9.5h2m5 0h1m3 0h2m1 0h1m1 0h1m3 0h1m2 0h1m1 0h1m1 0h7M1 10.5h1m1 0h4m4 0h2m1 0h3m2 0h2m2 0h1m3 0h1m2 0h4m2 0h1M4 11.5h1m3 0h1m1 0h1m2 0h2m1 0h5m1 0h1m1 0h1m1 0h1m3 0h2m1 0h4M0 12.5h2m1 0h1m1 0h2m7 0h3m6 0h1m4 0h1m1 0h2m4 0h1M0 13.5h1m1 0h2m5 0h2m1 0h2m1 0h1m2 0h1m2 0h1m1 0h1m2 0h4m2 0h2m1 0h1M1 14.5h1m4 0h2m1 0h1m5 0h1m2 0h2m4 0h2m1 0h4m1 0h5M1 15.5h1m1 0h3m3 0h1m1 0h2m1 0h2m4 0h1m2 0h1m3 0h1m1 0h3m1 0h2M3 16.5h1m2 0h1m1 0h1m3 0h1m4 0h2m1 0h1m9 0h3m1 0h1m1 0h1M3 17.5h1m1 0h1m1 0h4m3 0h1m2 0h1m4 0h1m6 0h1m1 0h1m1 0h2M2 18.5h1m3 0h1m2 0h2m2 0h2m1 0h2m1 0h2m1 0h3m1 0h3m1 0h2m4 0h1M1 19.5h3m3 0h2m1 0h2m2 0h3m3 0h1m1 0h2m1 0h1m1 0h2m2 0h3m2 0h1M0 20.5h1m3 0h3m7 0h1m1 0h2m1 0h2m3 0h1m1 0h1m1 0h5M2 21.5h4m2 0h1m1 0h1m3 0h4m1 0h1m1 0h4m1 0h2m4 0h1m1 0h1M1 22.5h4m1 0h1m1 0h2m5 0h2m4 0h4m2 0h5m1 0h1m2 0h1M0 23.5h1m1 0h1m2 0h1m4 0h1m1 0h2m2 0h1m1 0h1m7 0h1m3 0h5m1 0h1M1 24.5h3m1 0h2m2 0h2m1 0h1m4 0h1m1 0h1m2 0h1m1 0h2m1 0h2m1 0h3M0 25.5h3m2 0h1m1 0h1m2 0h1m1 0h2m4 0h1m3 0h2m2 0h1m1 0h1m1 0h1m1 0h1M0 26.5h2m1 0h2m1 0h2m1 0h1m1 0h2m2 0h1m1 0h5m3 0h1m1 0h2m4 0h4M0 27.5h1m1 0h2m5 0h1m3 0h2m1 0h1m1 0h1m4 0h1m2 0h1m1 0h4m2 0h1M0 28.5h1m2 0h5m1 0h1m4 0h3m3 0h1m1 0h1m1 0h2m2 0h5m1 0h2M8 29.5h1m1 0h2m1 0h1m1 0h1m1 0h4m1 0h1m5 0h1m3 0h1m1 0h2M0 30.5h7m1 0h3m1 0h2m1 0h6m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m2 0h2M0 31.5h1m5 0h1m1 0h1m3 0h1m1 0h3m7 0h2m1 0h2m3 0h1m2 0h1M0 32.5h1m1 0h3m1 0h1m1 0h2m1 0h1m2 0h3m1 0h1m1 0h2m1 0h10m3 0h1M0 33.5h1m1 0h3m1 0h1m1 0h3m1 0h3m2 0h1m1 0h4m3 0h1m1 0h3m2 0h2m1 0h1M0 34.5h1m1 0h3m1 0h1m6 0h1m3 0h2m1 0h4m2 0h1m2 0h1m2 0h3m1 0h1M0 35.5h1m5 0h1m2 0h5m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m1 0h3m3 0h5M0 36.5h7m1 0h4m1 0h2m1 0h1m2 0h2m1 0h3m3 0h1m1 0h2m1 0h2m1 0h1"/></svg>
+
+          </div>
+          <div class="ly-piece ec-piece ec-event" style="left: 4%; top: 70%; width: 40%">
+            <span class="ec-row"><b><span class="ec-dot"></span>Collected</b><span class="ec-k">Field officer</span></span>
+            <span class="ec-mono">hash 9caa0dc7e2…bead35</span>
+          </div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece" style="left: 34%; top: 4%; width: 62%; height: 58%"><img src="assets/img/photo-f18429808-960.webp" alt="" style="object-position: 60% 50%" data-source="stand-in" data-subject="fingerprints lifted with powder"></div>
+          <div class="ly-piece ec-piece ec-event" style="left: 4%; top: 18%; width: 40%">
+            <span class="ec-row"><b><span class="ec-dot"></span>Transferred</b><span class="ec-k">02:40</span></span>
+            <span>Field officer to examiner</span>
+            <span class="ec-k">Sealed bag A-112</span>
+          </div>
+          <div class="ly-piece ec-piece ec-verify" style="left: 46%; top: 68%; width: 50%">
+            <span class="ec-k">door-handle-print.png</span>
+            <span class="ec-mono">SHA-256 165171bd7c…051a0b</span>
+            <span class="ec-ok">Matches the hash recorded at upload</span>
+          </div>
+        </div>
+        <div class="ly-collage__set" aria-hidden="true">
+          <div class="ly-piece" style="left: 4%; top: 4%; width: 58%; height: 50%"><img src="assets/img/photo-f89530895-960.webp" alt="" style="object-position: 50% 55%" data-source="stand-in" data-subject="crime scene tape"></div>
+          <div class="ly-piece ec-piece ec-verify" style="left: 56%; top: 10%; width: 40%">
+            <span class="ec-k">Public check · EVD-2026-000001</span>
+            <span class="ec-big ec-ok">Chain intact</span>
+            <span class="ec-bar"><i></i></span>
+            <span class="ec-k">8 events re-hashed</span>
+          </div>
+          <div class="ly-piece ec-piece ec-verify" style="left: 36%; top: 64%; width: 60%">
+            <span class="ec-k">Public check · EVD-2026-000006</span>
+            <span class="ec-big ec-bad">Tampering found at event 3</span>
+            <span class="ec-bar is-bad"><i></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href="/app/">Try the demo</a></div>
+    </div></div>
+  </section>
+
+  <section class="section" id="product" aria-labelledby="product-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 class="span-5" id="product-h">The custody record of every evidence item</h2>
+        <p class="span-6 start-7">Open an evidence item to see who held it, when it moved and which files were attached. Each event stores the hash of the one before it. <a class="link" href="/docs">Read the API docs</a></p>
+      </div>
+      <div class="ui app fill" role="img" aria-label="The evidence list beside the custody record of one fingerprint, with eight hashed events and a chain-intact badge" data-ui-pause-host>
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win ui-win--compact" data-ui="window">
+            <div class="ui-win__bar">
+              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ui-win__crumb">Evidence <i>/</i> <b>All items</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search</span><span class="ui-kbd">/</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side" aria-hidden="true">
+                <span class="ui-win__nav is-on">All items<em>14</em></span>
+                <span class="ui-win__nav">In my custody<em>3</em></span>
+                <span class="ui-win__nav">In the lab<em>5</em></span>
+                <span class="ui-win__nav">Examined<em>4</em></span>
+                <span class="ui-win__label">Cases</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Burglary</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Vehicle theft</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Forgery</span>
+              </nav>
+              <div class="ui-win__main">
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row is-sel"><span class="ui-avatar" data-tone="1">HS</span><span class="ui-win__who">Hany Samir</span><span class="ui-win__sub">EVD-000001 · Print, rear door</span><span class="ui-win__st is-done">Examined</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="1">HS</span><span class="ui-win__who">Hany Samir</span><span class="ui-win__sub">EVD-000002 · Shoe print photos</span><span class="ui-win__st is-you">In transit</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="3">KA</span><span class="ui-win__who">Karim Adel</span><span class="ui-win__sub">EVD-000003 · Crowbar, street drain</span><span class="ui-win__st">Collected</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="4">YN</span><span class="ui-win__who">Youssef Nabil</span><span class="ui-win__sub">EVD-000004 · Print, driver window</span><span class="ui-win__st">Collected</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="4">YN</span><span class="ui-win__who">Youssef Nabil</span><span class="ui-win__sub">EVD-000005 · CCTV export, USB</span><span class="ui-win__st">Collected</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="1">HS</span><span class="ui-win__who">Hany Samir</span><span class="ui-win__sub">EVD-000006 · Lease contract</span><span class="ui-win__st is-done">Archived</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="5">DM</span><span class="ui-win__who">Dina Mostafa</span><span class="ui-win__sub">EVD-000007 · Glass shard, window</span><span class="ui-win__st is-you">In lab</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="3">KA</span><span class="ui-win__who">Karim Adel</span><span class="ui-win__sub">EVD-000008 · Cigarette butt</span><span class="ui-win__st is-you">In lab</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="1">HS</span><span class="ui-win__who">Hany Samir</span><span class="ui-win__sub">EVD-000009 · Phone, cracked screen</span><span class="ui-win__st is-done">Examined</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="4">YN</span><span class="ui-win__who">Youssef Nabil</span><span class="ui-win__sub">EVD-000010 · Tyre mark photos</span><span class="ui-win__st">Collected</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="ui ui-panel ec-rec">
+            <div class="ec-rec__bar"><b>EVD-2026-000001</b><span class="ec-mono">Latent fingerprint, rear door handle</span><span class="ec-rec__chip">Chain intact</span></div>
+            <div class="ec-rec__head">
+              <div><span>Holder</span><b>Hany Samir, examiner</b></div>
+              <div><span>Status</span><b>Examined</b></div>
+              <div><span>Case</span><b>CASE-2026-000001</b></div>
+            </div>
+            <ol class="ec-rec__list">
+              <li class="ec-rec__ev"><span class="ec-rec__n">1</span><b>Collected at the scene</b><span class="ec-rec__t">10 Dec, 18:42</span><span class="ec-rec__h">prev 000000…000000 → 9caa0dc7e2…bead35</span></li>
+              <li class="ec-rec__ev"><span class="ec-rec__n">2</span><b>File attached: door-handle-print.png</b><span class="ec-rec__t">10 Dec, 18:47</span><span class="ec-rec__h">prev 9caa0dc7e2…bead35 → 7988d05f91…8ed1e8</span></li>
+              <li class="ec-rec__ev"><span class="ec-rec__n">3</span><b>Transferred, Karim Adel to Hany Samir</b><span class="ec-rec__t">11 Dec, 09:15</span><span class="ec-rec__h">prev 7988d05f91…8ed1e8 → ea7ff5bb88…78bde5</span></li>
+              <li class="ec-rec__ev"><span class="ec-rec__n">4</span><b>Status: collected to in transit</b><span class="ec-rec__t">11 Dec, 09:20</span><span class="ec-rec__h">prev ea7ff5bb88…78bde5 → 547aaf1745…c45327</span></li>
+              <li class="ec-rec__ev"><span class="ec-rec__n">5</span><b>Status: in transit to in lab</b><span class="ec-rec__t">11 Dec, 11:02</span><span class="ec-rec__h">prev 547aaf1745…c45327 → 669d5a867c…78512f</span></li>
+              <li class="ec-rec__ev"><span class="ec-rec__n">6</span><b>Status: in lab to examined</b><span class="ec-rec__t">11 Dec, 16:30</span><span class="ec-rec__h">prev 669d5a867c…78512f → 26431fb335…a74659</span></li>
+              <li class="ec-rec__ev"><span class="ec-rec__n">7</span><b>Verification label issued</b><span class="ec-rec__t">11 Dec, 16:34</span><span class="ec-rec__h">prev 26431fb335…a74659 → 5be2d0c4a1…e09f72</span></li>
+              <li class="ec-rec__ev"><span class="ec-rec__n">8</span><b>Report sent to the prosecution</b><span class="ec-rec__t">12 Dec, 10:05</span><span class="ec-rec__h">prev 5be2d0c4a1…e09f72 → 0d81c6f3e9…41b7aa</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="workflow" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="workflow-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="workflow-h">How evidence moves from scene to court</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Evidence recorded at the scene, even offline</h3>
+            <p>The officer logs the item, its photos and where it lay. Without signal the tablet queues it and syncs later, with no duplicates.</p>
+            <figure class="mo-pc__visual"><img src="assets/img/photo-f39670090-960.webp" alt="A pistol and magazine on a terrazzo floor beside an evidence marker and a forensic scale" width="1280" height="962" loading="lazy" data-source="stand-in" data-subject="evidence documented at a scene"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Custody chain kept through the lab</h3>
+            <p>Each transfer names who gave and who took the item. Only its holder can move it, and only an examiner can sign off a result.</p>
+            <figure class="mo-pc__visual"><img src="assets/img/photo-f72896199-960.webp" alt="Two analysts in white suits at workstations in a forensic lab" width="1280" height="853" loading="lazy" data-source="stand-in" data-subject="forensic lab"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Evidence checked in court by QR label</h3>
+            <p>The label on the bag opens a public page that re-hashes the record in seconds. It shows roles and times, never names.</p>
+            <figure class="mo-pc__visual"><img src="assets/img/photo-f76364195-960.webp" alt="A sealed tamper-evident evidence bag with blue void tape" width="1280" height="853" loading="lazy" data-source="stand-in" data-subject="sealed evidence bag"></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section" id="inside" aria-labelledby="inside-h">
+    <div class="wrap"><div class="grid grid--top fill">
+      <div class="span-5 split-col">
+        <div class="section-head">
+          <h2 id="inside-h">An open-source API on NestJS and PostgreSQL</h2>
+          <p>65 automated tests run against a real database, two handovers at once included.</p>
+        </div>
+        <ul class="rows">
+          <li><span class="rows__name">Hash-chained custody log</span><span class="rows__value ec-mono">SHA-256</span></li>
+          <li><span class="rows__name">Append-only custody table</span><span class="rows__value ec-mono">trigger</span></li>
+          <li><span class="rows__name">Row lock on every write</span><span class="rows__value ec-mono">FOR UPDATE</span></li>
+          <li><span class="rows__name">Offline sync without copies</span><span class="rows__value ec-mono">UNIQUE</span></li>
+          <li><span class="rows__name">File type read from its bytes</span><span class="rows__value ec-mono">magic bytes</span></li>
+          <li><span class="rows__name">Roles and sign-in limits</span><span class="rows__value ec-mono">JWT</span></li>
+        </ul>
+        <div class="split-col__end">
+          <div class="ec-icons" role="list" aria-label="Built with">
+            <img role="listitem" class="ic ic-40" data-icon="nestjs" src="assets/icons/nestjs.svg" alt="NestJS" width="40" height="40">
+            <img role="listitem" class="ic ic-40" data-icon="postgres" src="assets/icons/postgres.svg" alt="PostgreSQL" width="39" height="40">
+            <img role="listitem" class="ic ic-40 ic-ink" data-icon="prisma" src="assets/icons/prisma.svg" alt="Prisma" width="33" height="40">
+            <img role="listitem" class="ic ic-40" data-icon="typescript" src="assets/icons/typescript.svg" alt="TypeScript" width="40" height="40">
+            <img role="listitem" class="ic ic-40 ic-land" data-icon="docker" src="assets/icons/docker.svg" alt="Docker" width="40" height="29">
+            <img role="listitem" class="ic ic-40 ic-ink" data-icon="vercel" src="assets/icons/vercel.svg" alt="Vercel" width="40" height="35">
+          </div>
+          <p class="ec-icons-link"><a class="link" href="https://github.com/marwan104/evidence-chain">Read the source code</a></p>
+        </div>
+      </div>
+      <div class="frame frame--split frame--fill span-6 start-7" data-visual data-fx="gradient-mesh" data-fx-seed="7">
+        <div class="stage"><div class="at-rise fit" style="--ay:max(40px, calc(50% - 168px));--fit-max:520px;--ax:max(24px, calc(50% - 260px))" role="img" aria-label="A terminal running the project's tests: six test files and 65 tests passed">
+<div class="ui ui-panel ui-term" data-ui="terminal-run" data-ui-still>
+  <div class="ui-term__head">
+    <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="ui-term__title">marwan104/evidence-chain</span>
+    <span class="ui-meta">bash</span>
+    <span class="ui-spacer"></span>
+    <span class="ui-chip ui-chip--plain ui-term__branch"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="3.5" r="1.5"/><circle cx="5" cy="12.5" r="1.5"/><circle cx="11" cy="5.5" r="1.5"/><path d="M5 5v6M11 7c0 2.6-6 1.8-6 4"/></svg>main</span>
+  </div>
+  <div class="ui-term__screen" data-term-screen>
+    <div class="ui-term__track" data-term-track>
+      <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/<span class="ui-term__up">marwan104/</span>evidence-chain</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>npm run test:all</span></div>
+      <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>6 of 6 files</span></div>
+      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">custody-hash.spec.ts</span><span class="ui-term__n">8 tests</span><span class="ui-term__t">30ms</span></div>
+      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">evidence-status.machine.spec.ts</span><span class="ui-term__n">13 tests</span><span class="ui-term__t">20ms</span></div>
+      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">file-signature.spec.ts</span><span class="ui-term__n">3 tests</span><span class="ui-term__t">20ms</span></div>
+      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">reference-number.spec.ts</span><span class="ui-term__n">2 tests</span><span class="ui-term__t">10ms</span></div>
+      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">public-view.spec.ts</span><span class="ui-term__n">5 tests</span><span class="ui-term__t">1.84s</span></div>
+      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">app.e2e-spec.ts</span><span class="ui-term__n">34 tests</span><span class="ui-term__t">1.73s</span></div>
+      <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
+      <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Test files</span><span class="ui-term__val">6 passed</span><span class="ui-term__dim">(6)</span></div>
+      <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Tests</span><span class="ui-term__val">65 passed</span><span class="ui-term__dim">(65)</span></div>
+      <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Done</b><span class="ui-term__dim">in 3.81s</span></div>
+      <div class="ui-term__ln ui-term__cmd" data-term-next><span class="ui-term__cwd">~/<span class="ui-term__up">marwan104/</span>evidence-chain</span><span class="ui-term__sig">$</span><span class="ui-term__typed"></span><i class="ui-term__caret" aria-hidden="true"></i></div>
+    </div>
+  </div>
+</div>
+        </div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section ground-inverse" id="tamper" aria-labelledby="tamper-h">
+    <div class="wrap"><div class="grid grid--top fill">
+      <div class="span-5 split-col">
+        <div class="section-head">
+          <h2 id="tamper-h">Edits to a custody chain get caught</h2>
+          <p>PostgreSQL refuses edits to the custody table. If someone with database access switches that off and rewrites an event, the next check names the event that broke.</p>
+        </div>
+        <ul class="rows split-col__end">
+          <li><span class="rows__name">Edited note on event 3</span><span class="rows__value">found</span></li>
+          <li><span class="rows__name">Deleted event</span><span class="rows__value">found</span></li>
+          <li><span class="rows__name">Recomputed single hash</span><span class="rows__value">found</span></li>
+        </ul>
+      </div>
+      <div class="frame frame--split frame--fill span-6 start-7" data-visual>
+        <div class="frame__fx" data-fx="gradient-mesh" data-fx-seed="41"></div>
+        <div class="ec-chain" role="img" aria-label="A verification result: tampering detected at event 3 of a custody chain, events 1 and 2 intact, 3 to 6 marked broken">
+          <div class="ec-chain__head"><span>Public check · EVD-2026-000006</span><b>Tampering found at event 3</b><span>Stored hash does not match the event data</span></div>
+          <ul class="ec-chain__list">
+            <li><span class="n">1</span><b>Collected</b><span class="t">field officer</span></li>
+            <li><span class="n">2</span><b>Transferred</b><span class="t">officer → examiner</span></li>
+            <li class="is-bad"><span class="n">3</span><b>In transit</b><span class="t">examiner</span></li>
+            <li class="is-bad"><span class="n">4</span><b>In lab</b><span class="t">examiner</span></li>
+            <li class="is-bad"><span class="n">5</span><b>Examined</b><span class="t">examiner</span></li>
+            <li class="is-bad"><span class="n">6</span><b>Archived</b><span class="t">examiner</span></li>
+          </ul>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap"><div class="grid grid--top fill">
+      <div class="span-5 split-col">
+        <div class="section-head">
+          <h2 id="faq-h">Questions</h2>
+        </div>
+        <div class="faq">
+          <div class="faq__item"><h3>Is Evidence Chain a commercial product?</h3><p>No. It is an open-source project by Marwan Ahmed, a backend developer in Cairo. The demo runs on invented cases.</p></div>
+          <div class="faq__item"><h3>What does the evidence QR page show?</h3><p>The item’s code, type and status, each custody step by role and time, and the file hashes. No names, notes or places.</p></div>
+          <div class="faq__item"><h3>What if an evidence label gets lost?</h3><p>The holder revokes it and prints a new one. The old QR then reads “revoked”, and both steps go into the chain.</p></div>
+          <div class="faq__item"><h3>How do I run Evidence Chain myself?</h3><p>Clone the repository and run docker compose up. It starts PostgreSQL, applies the migrations and creates four sign-in accounts.</p></div>
+        </div>
+        <p class="split-col__end"><a class="link" href="https://github.com/marwan104/evidence-chain/issues">Ask on GitHub</a></p>
+      </div>
+      <div class="frame frame--photo frame--split frame--fill span-6 start-7"><img class="frame__img" src="assets/img/photo-f118145181-960.webp" srcset="assets/img/photo-f118145181-500.webp 500w, assets/img/photo-f118145181-960.webp 960w" sizes="(min-width: 1024px) 45vw, 100vw" alt="A magnetic powder brush lifting a fingerprint from a surface" loading="lazy" data-source="stand-in" data-subject="fingerprint being lifted"></div>
+    </div></div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">See a custody chain from the inside</h2>
+        <p>Sign in as an officer, an examiner or an admin. Nothing to install.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/app/">Try the demo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Evidence Chain</a>
+          <p class="footer__lede">Evidence tracking with a hash-chained custody record.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#product">Custody record</a></li><li><a href="#workflow">Workflow</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Security</h3><ul><li><a href="#tamper">Tamper checks</a></li><li><a href="#inside">Stack</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/marwan104/evidence-chain">GitHub</a></li><li><a href="/docs">API docs</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Questions</h3><ul><li><a href="#faq">FAQ</a></li><li><a href="https://github.com/marwan104/evidence-chain/issues">Issues</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Marwan Ahmed &nbsp; Product names and logos are trademarks of their owners.</span>
+        <div class="socials"></div>
+        <a class="credits" href="credits.html">Photographs via Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>
