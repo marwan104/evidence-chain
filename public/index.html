@@ -131,6 +131,16 @@
   }
   @media (max-width: 639px) { #inside .ui-term__up { display: none; } }
 
+  /* desktop: system.css fixes each section at exactly its screens (made for 900px-tall windows). On a short
+     laptop window (1536x674 at 125% scaling) the stack and question sections ran over the next one, so
+     from 1280 up a section keeps at least its screens and grows past them, as the kit does from 640 to 1279.
+     The held workflow section keeps its own height. */
+  @media (min-width: 1280px) {
+    main > section.section:not([data-moment]), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100vh); min-height: calc(var(--h, 1) * 100svh); display: flex; flex-direction: column; }
+    main > section.section:not([data-moment]) > .wrap, footer.closing > .wrap { flex: 1 0 auto; height: auto; min-height: 0; }
+    #product .app.fill { min-height: 440px; }   /* the window fills what the screen leaves, never less than eight rows */
+  }
+
   /* the stack icons beside the rows */
   .ec-icons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: var(--s-7); }
   .ec-icons { align-items: center; margin-top: 0; }
